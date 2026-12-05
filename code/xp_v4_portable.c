@@ -105,10 +105,49 @@ static inline float dot64_fp32(const float *a, const float *b) {
     }
     return avx2_hsum_ps(_mm256_add_ps(acc0, acc1));
 }
+/* AVX-512 VNNI variants, compiled via target attributes so the rest of the
+   file stays AVX2. vpdpwssd is a signed 16x16 dot-accumulate into int32: the
+   same integer sum as the AVX2 vpmaddwd path, so results are bit-identical. */
+static int g_avx512 = -1;
+static inline int use_avx512(void) {
+    if (g_avx512 < 0)
+        g_avx512 = (__builtin_cpu_supports("avx512f") && __builtin_cpu_supports("avx512bw") &&
+                    __builtin_cpu_supports("avx512vnni")) ? 1 : 0;
+    return g_avx512;
+}
+__attribute__((target("avx512f,avx512bw,avx512vnni")))
+static int32_t avx512_box_ub_dot(
+    const __m256i q0, const __m256i q1, const __m256i q2, const __m256i q3,
+    const __m256i neg_lo, const __m256i neg_hi, const int8_t *L_q, const int8_t *U_q)
+{
+    __m512i qlo = _mm512_inserti64x4(_mm512_castsi256_si512(q0), q1, 1);
+    __m512i qhi = _mm512_inserti64x4(_mm512_castsi256_si512(q2), q3, 1);
+    __m256i b0 = _mm256_blendv_epi8(_mm256_load_si256((const __m256i *)(U_q)),
+                                   _mm256_load_si256((const __m256i *)(L_q)), neg_lo);
+    __m256i b1 = _mm256_blendv_epi8(_mm256_load_si256((const __m256i *)(U_q + 32)),
+                                   _mm256_load_si256((const __m256i *)(L_q + 32)), neg_hi);
+    __m512i acc = _mm512_dpwssd_epi32(_mm512_setzero_si512(), qlo, _mm512_cvtepi8_epi16(b0));
+    acc = _mm512_dpwssd_epi32(acc, qhi, _mm512_cvtepi8_epi16(b1));
+    return _mm512_reduce_add_epi32(acc);
+}
+__attribute__((target("avx512f,avx512bw,avx512vnni")))
+static int32_t avx512_i8_dot(
+    const __m256i q0, const __m256i q1, const __m256i q2, const __m256i q3, const int8_t *k)
+{
+    __m512i qlo = _mm512_inserti64x4(_mm512_castsi256_si512(q0), q1, 1);
+    __m512i qhi = _mm512_inserti64x4(_mm512_castsi256_si512(q2), q3, 1);
+    __m512i acc = _mm512_dpwssd_epi32(_mm512_setzero_si512(), qlo,
+                                     _mm512_cvtepi8_epi16(_mm256_loadu_si256((const __m256i *)(k))));
+    acc = _mm512_dpwssd_epi32(acc, qhi,
+                             _mm512_cvtepi8_epi16(_mm256_loadu_si256((const __m256i *)(k + 32))));
+    return _mm512_reduce_add_epi32(acc);
+}
+
 static inline int32_t avx2_box_ub_dot(
     const __m256i q0, const __m256i q1, const __m256i q2, const __m256i q3,
     const __m256i neg_lo, const __m256i neg_hi, const int8_t *L_q, const int8_t *U_q)
 {
+    if (use_avx512()) return avx512_box_ub_dot(q0, q1, q2, q3, neg_lo, neg_hi, L_q, U_q);
     __m256i l0 = _mm256_load_si256((const __m256i *)(L_q));
     __m256i u0 = _mm256_load_si256((const __m256i *)(U_q));
     __m256i b0 = _mm256_blendv_epi8(u0, l0, neg_lo);
@@ -124,6 +163,7 @@ static inline int32_t avx2_box_ub_dot(
 static inline int32_t avx2_i8_dot(
     const __m256i q0, const __m256i q1, const __m256i q2, const __m256i q3, const int8_t *k)
 {
+    if (use_avx512()) return avx512_i8_dot(q0, q1, q2, q3, k);
     __m256i k0 = _mm256_loadu_si256((const __m256i *)(k));
     __m256i k1 = _mm256_loadu_si256((const __m256i *)(k + 32));
     __m256i acc = _mm256_madd_epi16(q0, _mm256_cvtepi8_epi16(_mm256_castsi256_si128(k0)));
