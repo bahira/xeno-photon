@@ -60,9 +60,9 @@ branch-and-bound envelope to 2,840 borderline chunks and the average rises to
 
 Smoke (N = 8192): exit 0, recall@1/10/50 = 100%.
 
-## What does NOT reproduce here (exact-recall claim)
+## Exactness bug found here, then fixed
 
-Measured with `code/xp_uc2_vecdb_portable.c` on a 2-core Windows machine
+First port run, `code/xp_uc2_vecdb_portable.c`, 2-core Windows machine
 (N = 1,048,576):
 
 | Query | Brute force | XPv4 exact min (avg) | Chunks | Recall |
@@ -71,19 +71,30 @@ Measured with `code/xp_uc2_vecdb_portable.c` on a 2-core Windows machine
 | Top-10 | 20.317 ms | 0.159 ms (0.189) | 9 / 65,536 | **90% (9/10)** |
 | Top-50 | 20.485 ms | 0.684 ms (0.878) | 1,802 / 65,536 | 100% (50/50) |
 
-The smoke run (N = 8192) also gives **88% (44/50)** at Top-50. A debug build
-identified the Top-10 miss: `ref[9] id=166433 score=106.84` is never returned.
+The smoke run (N = 8192) also gave **88% (44/50)** at Top-50, and a debug build
+named the Top-10 miss: `ref[9] id=166433 score=106.84` was never returned.
 
-**Cause:** the per-thread Top-K heaps are merged *after* the parallel region
-(deduplicated, then pushed), but the pruning uses the seed heap kept by thread
-0. A true hit that a thread prunes before any heap in that phase has filled to
-K is lost, and the merge cannot recover it. The `tau_K` threshold is therefore
-not a strict lower bound on the true K-th score in all cases.
+**Real cause (found by disabling each pruning stage in turn):** with every
+pruning stage off the engine still scanned all 65,536 chunks and still missed
+three targets, so the fault was in the heaps, not the bounds. The seed heap
+built from the top-16 pages was assigned to thread 0's heap, but thread 0 then
+re-scanned those same pages and pushed the same ids again. Duplicate ids filled
+its K slots and evicted genuine top-K hits, and the merge could not recover
+them. (The earlier guess that `tau_K` was not a strict lower bound was wrong:
+`tau_K` is the K-th best of a fully scanned subset, so it is a valid bound.)
 
-So the claim "100% exact recall" is **not verified**: it holds for Top-1 and
-(for this dataset) Top-50, but fails at Top-10. A correct exact engine needs
-the heap filled with a full pass before any pruning, or a certified lower bound
-on `tau_K`, and a re-check against brute force for every K.
+**Fix:** keep the seed heap aside and merge it at the end, never re-inject it
+into the per-thread rotation. After the fix, same machine, same dataset:
+
+| Query | Brute force | XPv4 exact min (avg) | Chunks | Recall |
+|---|---:|---:|---:|---:|
+| Top-1 | 27.482 ms | 0.255 ms (0.315) | 1 / 65,536 | 100% (1/1) |
+| Top-10 | 20.522 ms | 0.240 ms (0.314) | 10 / 65,536 | 100% (10/10) |
+| Top-50 | 20.956 ms | 1.141 ms (1.196) | 2,352 / 65,536 | 100% (50/50) |
+
+Smoke (N = 8192) is now 100% at Top-1/10/50. The exact-recall claim holds on
+this machine once the duplicate-seed bug is fixed; the speedups are lower than
+the author's because this is 2 cores, not 8.
 
 ## Use-case 3 - Neural grain audio synthesizer
 

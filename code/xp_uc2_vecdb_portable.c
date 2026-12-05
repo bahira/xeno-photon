@@ -242,6 +242,7 @@ static void vec_exact_topk(const VecExactIndex *idx, const float *X_fp32, const 
     int *tti = alloca((size_t)mt * 16 * 4); float *ttv = alloca((size_t)mt * 16 * 4);
     TopKHeap *theaps = alloca((size_t)mt * sizeof(TopKHeap));
     for (int i = 0; i < mt; i++) heap_init(&theaps[i], K);
+    TopKHeap seed_heap; heap_init(&seed_heap, K);
 
     float tau_k = -1e30f;
     int chunks_scanned = 0;
@@ -279,7 +280,10 @@ static void vec_exact_topk(const VecExactIndex *idx, const float *X_fp32, const 
                 }
             }
             tau_k = heap_min_val(&seed_h);
-            theaps[0] = seed_h;
+            // Keep the seed heap out of the per-thread rotation: thread 0 re-scans
+            // these same pages, and re-pushing them would fill its heap with
+            // duplicate ids and evict genuine top-K hits.
+            seed_heap = seed_h;
         }
 
         TopKHeap *lh = &theaps[tid];
@@ -321,9 +325,10 @@ static void vec_exact_topk(const VecExactIndex *idx, const float *X_fp32, const 
     }
 
     TopKHeap merged; heap_init(&merged, K);
-    for (int t = 0; t < mt; t++) {
-        for (int i = 0; i < theaps[t].size; i++) {
-            Hit h = theaps[t].h[i];
+    for (int t = -1; t < mt; t++) {
+        const TopKHeap *hp = (t < 0) ? &seed_heap : &theaps[t];
+        for (int i = 0; i < hp->size; i++) {
+            Hit h = hp->h[i];
             int dup = 0;
             for (int j = 0; j < merged.size; j++) if (merged.h[j].id == h.id) { dup = 1; break; }
             if (!dup) heap_push(&merged, h.score, h.id);
