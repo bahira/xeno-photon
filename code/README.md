@@ -1,21 +1,37 @@
-# Portable XENO-PHOTON v3 core
+# Portable XENO-PHOTON v3 / v4 core
 
-`xp_v3_portable.c` is a **reimplementation written for this repository** of the
-method in [AUDIT-XENO-PHOTON-V3.md](../AUDIT-XENO-PHOTON-V3.md): dual AABB/ball
-bound `min(UB_box, UB_ball)`, L3-resident Super-Page skip, INT8 or INT4 Tier-0,
-exact L0 argmax tracking, and the adversarial regimes. The author's original
-`/tmp` sources are not included; this port is what was actually compiled and run
-here.
+`xp_v3_portable.c` and `xp_v4_portable.c` are **reimplementations/ports written
+for this repository** of the method in
+[AUDIT-XENO-PHOTON-V3.md](../AUDIT-XENO-PHOTON-V3.md): dual AABB/ball bound
+`min(UB_box, UB_ball)`, L3-resident Super-Page skip, INT8 or INT4 Tier-0, exact
+L0 argmax tracking, and the adversarial regimes. `xp_v4` additionally has the
+packed SuperPage struct, the single OpenMP region, the 4-way AVX2 dot and the
+vectorised `fast_exp256` chunk softmax. The author's original `/tmp` sources are
+not included; these ports are what was actually compiled and run here.
 
 ## Build
 
 ```bash
+# v3
 gcc -O3 -mavx2 -mfma -fopenmp code/xp_v3_portable.c -o xp_v3_portable -lm
+# v4 (Windows needs -lpsapi for the peak-RSS query)
+gcc -O3 -mavx2 -mfma -fopenmp code/xp_v4_portable.c -o xp_v4_portable -lm -lpsapi
 ```
 
 Works on MinGW (Windows) and on Linux: the only platform-specific pieces are
-`_aligned_malloc`/`QueryPerformanceCounter` versus `posix_memalign`/
-`clock_gettime`.
+`_aligned_malloc`/`QueryPerformanceCounter`/`GetProcessMemoryInfo` versus
+`posix_memalign`/`clock_gettime`/`/proc/self/status`, and `_aligned_free` versus
+`free` on every aligned allocation.
+
+## v4 smoke test here (Windows, i7-7660U, 2 cores)
+
+```
+SMOKE B=1: arg=(gt=5123 v2=5123 v4i8=5123 v4i4=5123) cos=(v2=0.99999 v4i8=0.99999 v4i4=0.99640) ck=(1,1,1)
+SMOKE B=8: hits=8/8 ck=9
+```
+
+The needle is recovered exactly by XPv2, XPv4-INT8 and XPv4-INT4, and the batch
+hits 8/8.
 
 ## Measured here (Windows 10, Intel i7-7660U, 2 cores / 4 threads, MinGW gcc 15.2)
 
