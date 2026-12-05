@@ -95,6 +95,28 @@ needle `arg=742193 cos=0.99999 ck=1/65536`, INT4 cos `0.99640..0.98976`, batch
 `8/8` and `16/16`, Adv3 arg exact, `VmHWM 891.7 MiB`, `exit 0`. `objdump` shows
 4x `vpdpwssd %zmm` in the binary; the path is not executed here.
 
+## libxpv4 shared library
+
+`libxpv4.c` wraps the engine with a C API (`xpv4_init`, `xpv4_query`,
+`xpv4_query_batch`, `xpv4_destroy`, `xpv4_dim`). It includes `xp_v4_portable.c`
+with `main` renamed, so there is no copy of the engine and no change to it.
+
+```bash
+# Linux / WSL
+gcc -O3 -march=native -fopenmp -fPIC -shared libxpv4.c -o libxpv4.so -lm
+# Windows (MinGW)
+gcc -O3 -mavx2 -mfma -fopenmp -shared libxpv4.c -o libxpv4.dll -lm -lpsapi
+```
+
+`test_libxpv4.py` (ctypes) is run against both: T=4096, a needle planted at
+token 1234, one query and a batch of B=4.
+
+```
+single: brute=1234 xpv4=1234 ck=1 -> MATCH
+batch B=4: args=[1234, 1234, 1234, 1234] ck=4 -> CONSISTENT
+RESULT: PASS
+```
+
 Honest caveats:
 
 - The strong-signal rows reproduce exactly (needle argmax exact, `cos` INT4
