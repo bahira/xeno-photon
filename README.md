@@ -10,6 +10,10 @@ pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
 
 [**XENO-PHOTON Paper Codex v4.0**](PAPER.md) - Romain Abdel-Aal, December 5 2026.
 
+[**XENO-PHOTON Paper Codex v5.0 (HYPERION-X)**](CODEX-V5.md) - the consolidated
+monograph: dual AABB∩Ball BVH, L3-resident Super-Pages, single-barrier OpenMP,
+exact L0 argmax and sub-byte INT4 Tier-0.
+
 Follow-up: [**XENO-PHOTON v3 (HYPERION) audit log**](AUDIT-XENO-PHOTON-V3.md) -
 completed scaling and adversarial sweeps, the dual bound `min(UB_box, UB_ball)`,
 INT4 Tier-0 and the measured results, archived as the author's run.
