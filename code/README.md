@@ -55,3 +55,43 @@ bound never under-estimates the true maximum, nothing is pruned on flat noise
 (`ck = all`), and the INT4 cosine values match the audit table exactly. What
 does not: the speedups (1.6x-24x here versus 179x-222x in the audit), because
 this machine has 2 physical cores instead of 8 and runs Windows.
+
+## v4 measured here (full benchmark, 2 cores, MinGW)
+
+Min latencies from `xp_v4_portable.exe`, averages from the same binary with the
+XPv4 loops run 20 times and averaged.
+
+```
+1M single query, strong needle (14.70):
+  Vanilla 31.563ms | XPv2 1.556ms (20.3x) | XPv4-i8 0.327ms (96.5x vs Van, 4.76x vs v2), ck=1/65536
+  average XPv4 over 20 runs: 0.584ms  (avg/min = 1.53)
+
+scaling (XPv4-i8 min):  16K 0.200ms (3.7x) | 64K 0.218ms (7.7x) | 256K 0.404ms (23.9x)
+                        512K 0.241ms (75.8x) | 1M 0.327ms (113.7x vs Van, 5.63x vs v2)
+  cos INT8 0.99999 -> 0.99997 ; cos INT4 0.99640 -> 0.98976 (identical to the audit)
+
+1M batch:
+  B=8   Vanilla 469.6ms | XPv4-i8 2.855ms (164.5x, 2802 q/s) hits 8/8 | XPv4-i4 3.617ms hits 8/8
+        average i8: 3.164ms (avg/min 1.37)
+  B=16  Vanilla 1214.8ms | XPv4-i8 5.631ms (215.7x, 2841 q/s) hits 16/16 | XPv4-i4 7.448ms hits 16/16
+        average i8: 4.727ms (avg/min 1.29)
+
+256K adversarial (XPv4-i8): no-needle 2.672ms (nothing pruned) | 4 decaying needles 0.500ms
+                            strength 6 0.950ms | 8 0.729ms | 10 6.169ms | 12 0.556ms
+Peak RSS: 891.5 MiB
+```
+
+Honest caveats:
+
+- The strong-signal rows reproduce exactly (needle argmax exact, `cos` INT4
+  identical to the audit). The average is 1.3x-1.5x the minimum, so the min
+  numbers are best-case and the spread is real on 2 cores.
+- At strength 0.825 the planted needle is **not** the argmax even for Vanilla in
+  this port (Vanilla max 1.105 at token 77470, needle at 742193): this synthetic
+  corpus has a background token above the needle, so the moderate-signal row
+  does not reproduce the paper's table. All three decoders return the same
+  answer there (`cos_GT = 1.0000`).
+- PHOTON `cos_GT` at strong signal is 0.1848 here versus 0.1129 in the paper:
+  the same collapse, not the same exact number (RNG/corpus details differ).
+- Absolute speedups are lower than the 8-core audit because this machine has 2
+  physical cores and runs Windows.
