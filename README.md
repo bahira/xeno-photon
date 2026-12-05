@@ -13,6 +13,9 @@ pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
 Follow-up: [**XENO-PHOTON v3 (HYPERION) audit log**](AUDIT-XENO-PHOTON-V3.md) -
 completed scaling and adversarial sweeps, the dual bound `min(UB_box, UB_ball)`,
 INT4 Tier-0 and the measured results, archived as the author's run.
+Then: [**XENO-PHOTON v4 (HYPERION-X) audit log**](AUDIT-XENO-PHOTON-V4.md) -
+packed SuperPage, single-barrier OpenMP, 4-way AVX2 dot, exact L0 argmax, with
+the 8-core numbers and the honest flat-attention limit.
 
 Headline measurements from the paper (1M tokens, D=64, single query): `0.555 ms`
 vs `17.719 ms` for a vanilla FP32 scan (`31.93x`), exact needle recovery
