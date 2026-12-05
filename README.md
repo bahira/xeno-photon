@@ -14,6 +14,10 @@ pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
 monograph: dual AABB∩Ball BVH, L3-resident Super-Pages, single-barrier OpenMP,
 exact L0 argmax and sub-byte INT4 Tier-0.
 
+[**Three flagship use-cases (v5.1)**](USECASES-V5.1.md) - the CPU→GPU KV router,
+the zero-build exact vector engine and the neural grain audio synthesizer, with
+their measured tables and honest notes.
+
 Follow-up: [**XENO-PHOTON v3 (HYPERION) audit log**](AUDIT-XENO-PHOTON-V3.md) -
 completed scaling and adversarial sweeps, the dual bound `min(UB_box, UB_ball)`,
 INT4 Tier-0 and the measured results, archived as the author's run.
