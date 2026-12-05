@@ -117,6 +117,21 @@ batch B=4: args=[1234, 1234, 1234, 1234] ck=4 -> CONSISTENT
 RESULT: PASS
 ```
 
+## PyTorch binding
+
+`xpv4_torch.py` wraps the same library with ctypes and exposes `init(K, V)`,
+`query(h, q)` and `destroy(h)` on `torch.float32` CPU tensors of shape
+`(T, 64)` (T a positive multiple of 256). Run with the Windows Python against
+`libxpv4.dll`:
+
+```
+torch brute arg=1234 xpv4 arg=1234 ck=1 -> MATCH
+out finite: True
+RESULT: PASS
+```
+
+This is a thin tensor-level binding, not a vLLM/PyTorch attention integration.
+
 Honest caveats:
 
 - The strong-signal rows reproduce exactly (needle argmax exact, `cos` INT4
