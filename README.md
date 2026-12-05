@@ -1,0 +1,31 @@
+# XENO-PHOTON
+
+Reverse-engineering Fujitsu **PHOTON** and the **XENO-PHOTON v2** synthesis: a
+3-tier INT8 bounding-volume hierarchy with in-register AVX2 signed-interval
+pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
+
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+## Paper
+
+[**XENO-PHOTON Paper Codex v4.0**](PAPER.md) - Romain Abdel-Aal, December 5 2026.
+
+Headline measurements from the paper (1M tokens, D=64, single query): `0.555 ms`
+vs `17.719 ms` for a vanilla FP32 scan (`31.93x`), exact needle recovery
+(`cos_vs_GT = 1.0000`) while unpacking `0.0015%` of chunks; multi-query batch
+`B=8`: `1,603.5 queries/s` (`50.13x`) with `8/8` needle hits.
+
+## Honest status
+
+- The paper is archived as-is. Every number and claim is the author's, including
+  the assumptions and the **open, unverified sweeps listed in Chapter V**
+  (context-length scaling, 256K adversarial regimes).
+- The reference implementation (`xp_v2.c`, `xp_interval.c`,
+  `xeno_photon_core.c`) is not part of this repository yet; when it is published
+  it will be added here and the claims re-run.
+- Fujitsu PHOTON is described from published literature; this repository is not
+  affiliated with Fujitsu.
+
+## License
+
+MIT - see [LICENSE](LICENSE).
