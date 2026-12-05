@@ -45,6 +45,23 @@ vs `17.719 ms` for a vanilla FP32 scan (`31.93x`), exact needle recovery
 (`cos_vs_GT = 1.0000`) while unpacking `0.0015%` of chunks; multi-query batch
 `B=8`: `1,603.5 queries/s` (`50.13x`) with `8/8` needle hits.
 
+## Re-run here (WSL Ubuntu, 2 cores, gcc 13.3)
+
+The three portable programs in `code/` build with
+`gcc -O3 -march=native -fopenmp ... -lm` and exit 0:
+
+- `xp_uc2_vecdb_portable.c` (N=1M, D=64): **Recall@1/10/50 = 100%** with 1 / 10 /
+  1665 chunks opened out of 65536, index 77.75 MiB (3.29x smaller than FP32).
+- `xp_v3_portable.c`: at T=1M the argmax matches brute force (742182), `cos`
+  0.99997, `ck=1/65536`; the 256K adversarial (no needle) and mid-strength cases
+  also match.
+- `xp_v4_portable.c` (256K adversarial/diffuse): argmax matches (15231, 185432)
+  with `cos` 0.99997-0.99999, `VmHWM` 889.7 MiB.
+
+Timings are 2-core and load-dependent; the argmax, recall and `cos` are the
+stable columns. This partially supersedes the note below that the v3/v4 numbers
+were not re-run in this repository.
+
 ## Honest status
 
 - The paper is archived as-is. Every number and claim is the author's, including
