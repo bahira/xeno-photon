@@ -19,6 +19,11 @@ exact L0 argmax and sub-byte INT4 Tier-0.
 domains, the silicon contract and the continuation roadmap. Archived verbatim;
 see [the v6.0 audit note](AUDIT-CODEX-V6.0.md) for what was re-checked here.
 
+[**Master Monograph - Codex v7.0 (HYPERION-PLATON)**](CODEX-V7.0.md) - the
+unified monograph: D=128 GQA, hierarchical QUBO up to 32 qubits, Dinkelbach
+fractional lifting, and the recurrent `LoopLM` / `LAST` / Adjoint Plato's Key
+theory. Archived verbatim; see [the v7.0 audit note](AUDIT-CODEX-V7.0.md).
+
 [**Three flagship use-cases (v5.1)**](USECASES-V5.1.md) - the CPU→GPU KV router,
 the zero-build exact vector engine and the neural grain audio synthesizer, with
 their measured tables and honest notes.
