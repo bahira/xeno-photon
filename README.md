@@ -14,6 +14,11 @@ pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
 monograph: dual AABB∩Ball BVH, L3-resident Super-Pages, single-barrier OpenMP,
 exact L0 argmax and sub-byte INT4 Tier-0.
 
+[**Master Benchmark Ledger - Codex v6.0 (HYPERION-X)**](CODEX-V6.0.md) - the
+15-system ledger with the universal algebra, the lifting formulas for the new
+domains, the silicon contract and the continuation roadmap. Archived verbatim;
+see [the v6.0 audit note](AUDIT-CODEX-V6.0.md) for what was re-checked here.
+
 [**Three flagship use-cases (v5.1)**](USECASES-V5.1.md) - the CPU→GPU KV router,
 the zero-build exact vector engine and the neural grain audio synthesizer, with
 their measured tables and honest notes.
