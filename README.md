@@ -24,6 +24,11 @@ unified monograph: D=128 GQA, hierarchical QUBO up to 32 qubits, Dinkelbach
 fractional lifting, and the recurrent `LoopLM` / `LAST` / Adjoint Plato's Key
 theory. Archived verbatim; see [the v7.0 audit note](AUDIT-CODEX-V7.0.md).
 
+[**XENOPLATO_LAST notebook**](notebooks/XENOPLATO_LAST.ipynb) - the Colab T4
+notebook: CUDA `__dp4a` kernel, `XPv4Memory` with the Plato's-Key adjoint, and
+the full Whisper/Qwen/SmolLM pipeline. Archived verbatim; see
+[the notebook audit note](AUDIT-XENOPLATO-NOTEBOOK.md).
+
 [**Three flagship use-cases (v5.1)**](USECASES-V5.1.md) - the CPU→GPU KV router,
 the zero-build exact vector engine and the neural grain audio synthesizer, with
 their measured tables and honest notes.
