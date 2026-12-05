@@ -81,6 +81,20 @@ scaling (XPv4-i8 min):  16K 0.200ms (3.7x) | 64K 0.218ms (7.7x) | 256K 0.404ms (
 Peak RSS: 891.5 MiB
 ```
 
+## AVX-512 VNNI dispatch (D=64 engine)
+
+`avx2_box_ub_dot` and `avx2_i8_dot` call `use_avx512()` and, on CPUs with
+`avx512f` + `avx512bw` + `avx512vnni`, use `avx512_box_ub_dot` / `avx512_i8_dot`.
+Those are compiled with `__attribute__((target(...)))` inside the same
+single-file build (no new compiler flag), and `vpdpwssd` is a signed 16x16
+dot-accumulate into int32 -- the same integer sum as the AVX2 `vpmaddwd` path,
+so no metric can change.
+
+On this machine (no AVX-512) the full run keeps the same correctness columns:
+needle `arg=742193 cos=0.99999 ck=1/65536`, INT4 cos `0.99640..0.98976`, batch
+`8/8` and `16/16`, Adv3 arg exact, `VmHWM 891.7 MiB`, `exit 0`. `objdump` shows
+4x `vpdpwssd %zmm` in the binary; the path is not executed here.
+
 Honest caveats:
 
 - The strong-signal rows reproduce exactly (needle argmax exact, `cos` INT4
