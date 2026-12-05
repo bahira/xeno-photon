@@ -10,6 +10,10 @@ pruning, so a 1M-token retrieval unpacks only the chunks that can matter.
 
 [**XENO-PHOTON Paper Codex v4.0**](PAPER.md) - Romain Abdel-Aal, December 5 2026.
 
+Follow-up: [**XENO-PHOTON v3 (HYPERION) audit log**](AUDIT-XENO-PHOTON-V3.md) -
+completed scaling and adversarial sweeps, the dual bound `min(UB_box, UB_ball)`,
+INT4 Tier-0 and the measured results, archived as the author's run.
+
 Headline measurements from the paper (1M tokens, D=64, single query): `0.555 ms`
 vs `17.719 ms` for a vanilla FP32 scan (`31.93x`), exact needle recovery
 (`cos_vs_GT = 1.0000`) while unpacking `0.0015%` of chunks; multi-query batch
@@ -20,6 +24,9 @@ vs `17.719 ms` for a vanilla FP32 scan (`31.93x`), exact needle recovery
 - The paper is archived as-is. Every number and claim is the author's, including
   the assumptions and the **open, unverified sweeps listed in Chapter V**
   (context-length scaling, 256K adversarial regimes).
+- The v3 audit log records measurements made on the author's 8-core Linux
+  instance. They were **not re-run in this repository**, and the C sources that
+  produced them are not included here.
 - The reference implementation (`xp_v2.c`, `xp_interval.c`,
   `xeno_photon_core.c`) is not part of this repository yet; when it is published
   it will be added here and the claims re-run.
