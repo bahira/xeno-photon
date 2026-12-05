@@ -54,6 +54,18 @@ These are core-count and timing differences, not correctness differences.
   the first version returned `-nan` everywhere. The total pipe time includes the
   deliberately misaligned negative control.
 
+## Numerical notes (arithmetic, re-checked)
+
+- **int32 safety of `_mm256_madd_epi16` (Thm 1)**: holds. `D*32767*127` is
+  2.663e8 at D=64 and 5.327e8 at D=128, and the limit `(2^31-1)/(32767*127)`
+  is D=516.05, so "no overflow up to D=516" is exact.
+- **Zero-Skip threshold (Thm 4)**: the stated inequality does **not** hold.
+  `256*e^-21 = 1.941e-7`, while FP32 epsilon `2^-23 = 1.192e-7`: the skipped
+  page's mass is ~1.6x **above** epsilon, not below. The practical error is
+  still tiny (one page against the peak), but the justification as written is
+  wrong; a cutoff at -22, or a bound relative to Z instead of an absolute eps,
+  would be sound.
+
 ## Counting note
 
 The monograph says "22 systemes verifies", but the ledger has 28 numbered
