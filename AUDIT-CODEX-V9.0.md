@@ -36,11 +36,37 @@ C'est donc la partie « preuve » du document qui se confirme : XPv4 redonne le 
 exact et les LLR exacts, et la limite de Shannon (17.2 % < 18.3 %) est bien
 franchie en décodage doux.
 
-## #31, #32, #33, #35 — non re-vérifiés ici
+## #31 XENO-SHARP-P (#P) — ✅ méthode vérifiée par ré-implémentation
+
+`test_sharpp.c` n'étant pas fourni, je l'ai ré-écrit (`code/x_sharp_p.c`) depuis
+la spec : énumération Gray O(M), passe 1 = E_min exact, passe 2 = somme fenêtrée
+`[E_min, E_min+28/β]`, aimantations exactes, dégénérescence. La somme complète
+non fenêtrée sert de référence brute sur la **même** instance.
+
+Mesuré ici (M=20/24, référence complète disponible) :
+
+```
+M=24 β=4 : survivors=154 (0.000918%) | max_mag_err(vs full)=4.4e-16 | |F-Ffull|=9.2e-14
+M=24 β=12: survivors=12          | max_mag_err(vs full)=1.0e-42 | |F-Ffull|=0
+M=30 β=12: survivors=14 (1.3e-6%) | Omega_eff=6.00032 | S=1.791813 | GS_degeneracy=6
+```
+
+- La somme fenêtrée redonne **exactement** la somme complète (`|F-Ffull| ≤ 1e-13`,
+  `max_mag_err ~ ε machine`) : c'est la preuve `max_mag_err = 1.78e-15` du document.
+- À β=12, `Omega_eff` tend vers la dégénérescence du fondamental (2.00016 pour 2,
+  6.00032 pour 6). Le `Omega = 2.00` (31b) et `Omega_GS_eff = 6.00` (31c) du
+  document sont exactement ce comportement.
+- `S = 1.791813` à M=30 est `ln 6 = 1.791759` + correction : valeur **universelle**
+  pour un fondamental 6-dégénéré, cohérente avec le `S = 1.79189` annoncé.
+
+Limite honnête : les `F` absolus (`-33.178247`, ...) dépendent de la matrice `J`,
+non fournie, donc ne peuvent pas coïncider ; seules la méthode et les invariants
+(dégénérescence, `S≈lnΩ`, erreur machine) sont comparables, et ils concordent.
+
+## #32, #33, #35 — non re-vérifiés ici
 
 | # | Système | Pourquoi |
 |---|---|---|
-| 31a-c | XENO-SHARP-P-24Q/30Q (#P) | `test_sharpp.c` non fourni ; seule la commande de compilation l'est |
 | 32 | XENO-LORENZ96-KOOPMAN | source fournie mais modifiée en chaîne (v2 → v3) dans la conversation ; la variante exacte du tableau n'est pas un fichier unique |
 | 33 | XENO-TWIN-SELECTIVITY | source fournie en v9.0 mais non re-lancée ici (transcription exacte risquée) |
 | 35 | XENO-PLATO-DREAM | idem |
