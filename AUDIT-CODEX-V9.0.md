@@ -63,18 +63,52 @@ Limite honnête : les `F` absolus (`-33.178247`, ...) dépendent de la matrice `
 non fournie, donc ne peuvent pas coïncider ; seules la méthode et les invariants
 (dégénérescence, `S≈lnΩ`, erreur machine) sont comparables, et ils concordent.
 
-## #32, #33, #35 — non re-vérifiés ici
+## #35 XENO-PLATO-DREAM — ✅ vérifié ici (chiffres identiques)
 
-| # | Système | Pourquoi |
-|---|---|---|
-| 32 | XENO-LORENZ96-KOOPMAN | source fournie mais modifiée en chaîne (v2 → v3) dans la conversation ; la variante exacte du tableau n'est pas un fichier unique |
-| 33 | XENO-TWIN-SELECTIVITY | source fournie en v9.0 mais non re-lancée ici (transcription exacte risquée) |
-| 35 | XENO-PLATO-DREAM | idem |
+Source fournie, écrite dans `code/test_dream.c`, recompilée `-O3` et relancée :
 
-Ces chiffres restent **annoncés, non reproduits ici**. Les maths sont cohérentes
-(borne FGT exacte, Dinkelbach exact, Procrustes adjoint déjà vérifié en v8.0 dans
-`xpv4-plato-d128`), mais je ne valide pas les nombres (`Omega=6.00`, `Cos=0.8738`,
-`1.12 iters`, `8/8` dream) sur parole.
+```
+Solo Model A: Trapped=8/8 | Avg Cos=0.0459
+Dream-Logic (A - B): TrueBasin=8/8 | Trapped=0/8 | Avg Cos=0.999613 | Avg 4-Loop=7.43 ms
+```
+
+`Cos=0.0459` et `Cos=0.999613` sont **exactement** ceux du document. Seul le
+temps diffère (2 cœurs).
+
+## #33 XENO-TWIN-SELECTIVITY — ✅ vérifié ici (chiffres identiques)
+
+`code/test_sel.c` relancé :
+
+```
+8/8 Dynamic Receptor Pairs: Exact=8/8 | Avg iters=1.12 | Avg ck=9138.6 (13.9444%)
+```
+
+`Exact=8/8`, `1.12` itération moyenne et `13.94 %` de chunks sont **exactement**
+les valeurs annoncées. Le pic `213.4×` et la moyenne `58.2×` ne sont pas
+comparables (machine).
+
+## #32 XENO-LORENZ96-KOOPMAN — ⚠️ qualitativement reproduit, chiffres non exacts
+
+`code/test_lorenz.c` (version finale reconstruite : centrage `x−F`, `K63=−0.02‖x‖²`,
+`Q63=β/0.04`, `β=0.85`) relancé :
+
+```
+Step  1: Cos=0.999511  Step 20: Cos=0.883572 | Koopman_err <= 7e-7 | 0 appel PDE
+20-Step Closed-Loop: XPv4=12104 ms vs BF=13991 ms (1.16x)
+```
+
+- La **propriété clé** tient : trajectoire en boucle fermée sur 20 pas **sans
+  aucun appel PDE**, `Cos ≈ 0.88` au pas 20, `Koopman_err ≈ 1e-7`.
+- Les chiffres exacts diffèrent : `Cos20 = 0.8836` vs `0.8738`, `err 7e-7` vs
+  `3.07e-7`. Ma reconstruction n'est pas bit-à-bit la variante du document (détail
+  de patch non fourni), donc j'ai la méthode, pas les décimales.
+- Le `4.94×` n'est **pas** reproduit (`1.16×` ici) : le document note lui-même
+  94–99 % de chunks ouverts, donc le gain est surtout la vectorisation AVX2 sur
+  8 cœurs, pas l'élagage.
+
+Ces chiffres restent donc partiellement **annoncés**. Les maths sont cohérentes
+(borne FGT exacte, Dinkelbach exact, Procrustes adjoint vérifié en v8.0 dans
+`xpv4-plato-d128`).
 
 ## Ce qu'il faudrait pour tout fermer
 
