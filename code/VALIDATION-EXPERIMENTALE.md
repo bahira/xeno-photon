@@ -100,3 +100,38 @@ Restent notamment non vérifiés : les poids et générations Qwen, les modèles
 papiers des autres domaines, les chemins AVX-512 sur une machine correspondante,
 la robustesse sur données réelles et les performances de bout en bout (indexation,
 mises à jour et génération incluses). Le notebook GPU n'a pas été exécuté.
+
+## Chaîne de spins et fenêtre thermique — expérience indépendante
+
+`code/test_spin_chain.c` implémente une chaîne d'Ising ouverte de 16 spins,
+avec champs et couplages déterministes, sans prétendre reproduire le moteur
+UNIVERSE-320Q. Elle compare une énumération exhaustive des 65 536 états à un
+transfert dynamique exact à deux états de frontière, normalisé à chaque étape.
+Elle calcule aussi la somme sur la fenêtre `beta * (score_max - score) <= tau`
+par énumération : il n'y a **pas** de branch-and-bound dans cette expérience.
+
+```sh
+gcc -O2 -std=c11 -Wall -Wextra -pedantic code/test_spin_chain.c -lm -o /tmp/spin-chain
+/tmp/spin-chain
+```
+
+Sur β = 0,1 ; 1 ; 4 ; 12, l'écart absolu maximal transfert contre énumération
+est de 3,02e-14 sur log(Z) et 6,66e-14 sur le score moyen. Le programme vérifie
+ces écarts avec une tolérance de 1e-9 ; ASAN/UBSAN passe aussi ici.
+
+| β | τ | États retenus | Masse exclue | Écart absolu log(Z) |
+|---:|---:|---:|---:|---:|
+| 0,1 | 4 | 65 536 / 65 536 | 0 | 0 |
+| 1 | 4 | 14 306 / 65 536 | 19,95 % | 0,2225 |
+| 1 | 8 | 61 413 / 65 536 | 0,0675 % | 0,000675 |
+| 4 | 4 | 187 / 65 536 | 13,71 % | 0,1474 |
+| 4 | 8 | 1 448 / 65 536 | 0,962 % | 0,00967 |
+| 12 | 4 | 27 / 65 536 | 2,24 % | 0,02265 |
+| 12 | 8 | 80 / 65 536 | 0,105 % | 0,001053 |
+
+Dans cet exemple, les contributions individuellement faibles peuvent cumuler
+une masse substantielle. À β très faible la fenêtre fixée par τ englobe tous les
+états : le résultat est exact mais ne réduit pas le nombre d'états. Une fenêtre
+plus large améliore ici la précision au prix de davantage d'états retenus. Ces
+constats illustrent la limite de troncature ; ils ne prouvent pas que les erreurs
+sont les mêmes dans les instances ou paramètres du papier.
