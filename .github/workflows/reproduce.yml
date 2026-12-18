@@ -1,0 +1,107 @@
+name: reproduce
+
+# Re-runs every portable demo and test of this repo on a clean Linux runner
+# (no GPU needed) and keeps the raw output as a downloadable artifact.
+# Every number quoted in the docs should be traceable to one of these logs.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      OMP_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain
+        run: |
+          set -euxo pipefail
+          nproc
+          gcc --version | head -1
+          python3 --version
+          node --version
+          mkdir -p logs
+
+      - name: Build every portable C target
+        run: |
+          set -euxo pipefail
+          cd code
+          # the shared library used by the python/ctypes tests
+          gcc -O3 -march=native -fopenmp -fPIC -shared libxpv4.c -o libxpv4.so -lm
+          # the three portable demos
+          gcc -O3 -march=native -fopenmp xp_v3_portable.c -o xp_v3 -lm
+          gcc -O3 -march=native -fopenmp xp_v4_portable.c -o xp_v4 -lm
+          gcc -O3 -march=native -fopenmp xp_uc2_vecdb_portable.c -o xp_uc2 -lm
+          # the standalone tests
+          gcc -O2 -march=native -fopenmp test_vecdb_oracle.c libxpv4.c -o test_vecdb_oracle -lm
+          gcc -O2 -std=c11 -march=native test_spin_chain.c -o test_spin_chain -lm
+          gcc -O2 -std=c11 -march=native x_sharp_p.c -o x_sharp_p -lm
+
+      - name: test_vecdb_oracle (108 cases, expected 0 failures)
+        run: |
+          set -euxo pipefail
+          cd code
+          ./test_vecdb_oracle 2>&1 | tee ../logs/test_vecdb_oracle.log | tail -3
+          grep -q "SUMMARY: 0/108 failed" ../logs/test_vecdb_oracle.log
+
+      - name: xp_v3 sweep (expects 0/20000 bound violations)
+        run: |
+          set -euxo pipefail
+          cd code
+          ./xp_v3 2>&1 | tee ../logs/xp_v3.log | tail -5
+          grep -q "0/20000 violations" ../logs/xp_v3.log
+
+      - name: xp_v4 sweep (the long one, ~15 min)
+        run: |
+          set -euxo pipefail
+          cd code
+          ./xp_v4 2>&1 | tee ../logs/xp_v4.log | tail -5
+
+      - name: xp_uc2 vector-db demo
+        run: |
+          set -euxo pipefail
+          cd code
+          ./xp_uc2 2>&1 | tee ../logs/xp_uc2.log | tail -5
+
+      - name: test_spin_chain and x_sharp_p
+        run: |
+          set -euxo pipefail
+          cd code
+          ./test_spin_chain 2>&1 | tee ../logs/test_spin_chain.log | tail -2
+          ./x_sharp_p 2>&1 | tee ../logs/x_sharp_p.log | tail -4
+
+      - name: python tests against libxpv4.so
+        run: |
+          set -euxo pipefail
+          cd code
+          python3 test_preconditioning.py "$PWD/libxpv4.so" 2>&1 | tee ../logs/test_preconditioning.log | tail -4
+          python3 test_libxpv4.py 2>&1 | tee ../logs/test_libxpv4.log | tail -3
+          python3 experiment_attention.py "$PWD/libxpv4.so" 2>&1 | tee ../logs/experiment_attention.log | tail -3
+
+      - name: superspear JS/WASM crosscheck
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 https://github.com/bahira/superspear.git ../superspear
+          cd code
+          node test_superspear_crosscheck.cjs ../superspear 2>&1 | tee ../logs/superspear.log | tail -3
+
+      - name: Summary
+        if: always()
+        run: |
+          echo '=== key lines of every log ==='
+          grep -h -E 'SUMMARY|violations|RESULT|PASS|FAIL' logs/*.log | head -40 || true
+
+      - name: Keep the logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reproduce-logs
+          path: logs/
