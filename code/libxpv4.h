@@ -23,6 +23,11 @@ XP_EXPORT Xpv4Handle *xpv4_init(const float *K, const float *V, int T, int use_i
 XP_EXPORT void xpv4_query(Xpv4Handle *h, const float *q, float delta_cut,
                           float *out, float *out_max, int *out_arg, int *out_ck);
 
+/* Same query, also returns ln Z (log-partition of the kernel weights). */
+XP_EXPORT void xpv4_query_lnz(Xpv4Handle *h, const float *q, float delta_cut,
+                             float *out, float *out_max, int *out_arg, int *out_ck,
+                             float *out_lnz);
+
 /* Batch of B <= 16 queries. Qs: B*64 floats. out_V: B*64, out_max/out_arg: B. */
 XP_EXPORT void xpv4_query_batch(Xpv4Handle *h, int B, const float *Qs, float delta_cut,
                                 float *out_V, float *out_max, int *out_arg, int *out_ck);

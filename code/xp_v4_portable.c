@@ -611,8 +611,9 @@ static void xpv2_decode(const XPv2 *xp, const float *Q, float delta_cut,
 }
 
 /* ==================== XPv4 HYPERION-X SINGLE DECODE ==================== */
-static void xpv4_decode(const XPv4 *xp, const float *Q, float delta_cut,
-                        float *out, float *out_max, int *out_arg, int *out_ck)
+static void xpv4_decode_core(const XPv4 *xp, const float *Q, float delta_cut,
+                        float *out, float *out_max, int *out_arg, int *out_ck,
+                        float *out_lnz)
 {
     PreparedQ pq; prepare_q(Q, &pq);
     const float base_mult = pq.qs * 0.125f;
@@ -816,7 +817,15 @@ static void xpv4_decode(const XPv4 *xp, const float *Q, float delta_cut,
     float il = (float)(1.0 / gl);
     for (int d = 0; d < 64; d++) out[d] = gacc[d] * il;
     *out_max = gl0_max; *out_arg = gl0_arg; *out_ck = chunks_kept;
+    if (out_lnz) *out_lnz = gm + (float)log((double)gl);
     aligned_free64(t_acc);
+}
+
+/* Backwards-compatible wrapper: same behaviour, no log-partition. */
+static void xpv4_decode(const XPv4 *xp, const float *Q, float delta_cut,
+                        float *out, float *out_max, int *out_arg, int *out_ck)
+{
+    xpv4_decode_core(xp, Q, delta_cut, out, out_max, out_arg, out_ck, NULL);
 }
 
 /* ==================== XPv4 HYPERION-X MULTI-AGENT BATCH (B <= 16) ==================== */

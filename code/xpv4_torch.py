@@ -9,7 +9,7 @@ _MIN_T = 256
 
 def _load():
     here = os.path.dirname(os.path.abspath(__file__))
-    name = "libxpv4.dll" if os.name == "nt" else "libxpv4.so"
+    name = os.environ.get("XPV4_LIB") or ("libxpv4.dll" if os.name == "nt" else "libxpv4.so")
     if os.name == "nt":
         # MinGW OpenMP runtime, needed by the .dll; PATH is not searched for deps.
         for d in (r"C:\ProgramData\mingw64\mingw64\bin",):
@@ -22,6 +22,8 @@ def _load():
     lib.xpv4_init.argtypes = [FP, FP, ctypes.c_int, ctypes.c_int]
     lib.xpv4_query.argtypes = [ctypes.c_void_p, FP, F, FP, FP,
                               ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
+    lib.xpv4_query_lnz.argtypes = [ctypes.c_void_p, FP, F, FP, FP,
+                                  ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int), FP]
     lib.xpv4_query_batch.argtypes = [ctypes.c_void_p, ctypes.c_int, FP, F, FP, FP,
                                     ctypes.POINTER(ctypes.c_int), ctypes.POINTER(ctypes.c_int)]
     lib.xpv4_destroy.argtypes = [ctypes.c_void_p]
@@ -66,6 +68,22 @@ def query(h, q, delta_cut=5.0):
     _lib.xpv4_query(h, _fptr(q), ctypes.c_float(delta_cut), _fptr(out),
                     ctypes.byref(mx), ctypes.byref(arg), ctypes.byref(ck))
     return out, mx.value, arg.value, ck.value
+
+
+def query_lnz(h, q, delta_cut=5.0):
+    """Returns (out[64], out_max, out_arg, chunks, lnZ)."""
+    if q.dtype != torch.float32 or q.numel() != _D:
+        raise ValueError(f"q must be a float32 tensor of {_D} elements")
+    q = q.contiguous()
+    out = torch.empty(_D, dtype=torch.float32)
+    mx = ctypes.c_float()
+    arg = ctypes.c_int()
+    ck = ctypes.c_int()
+    lnz = ctypes.c_float()
+    _lib.xpv4_query_lnz(h, _fptr(q), ctypes.c_float(delta_cut), _fptr(out),
+                        ctypes.byref(mx), ctypes.byref(arg), ctypes.byref(ck),
+                        ctypes.byref(lnz))
+    return out, mx.value, arg.value, ck.value, lnz.value
 
 
 def destroy(h):

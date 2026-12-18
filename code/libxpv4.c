@@ -24,6 +24,14 @@ void xpv4_query(Xpv4Handle *h, const float *q, float delta_cut,
     xpv4_decode(&h->xp, q, delta_cut, out, out_max, out_arg, out_ck);
 }
 
+/* Same query, also returns ln Z (the log-partition of the kernel weights). */
+void xpv4_query_lnz(Xpv4Handle *h, const float *q, float delta_cut,
+                    float *out, float *out_max, int *out_arg, int *out_ck,
+                    float *out_lnz) {
+    if (!h) return;
+    xpv4_decode_core(&h->xp, q, delta_cut, out, out_max, out_arg, out_ck, out_lnz);
+}
+
 void xpv4_query_batch(Xpv4Handle *h, int B, const float *Qs, float delta_cut,
                       float *out_V, float *out_max, int *out_arg, int *out_ck) {
     if (!h || B <= 0 || B > 16) return;
