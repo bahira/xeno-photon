@@ -89,7 +89,8 @@ jobs:
       - name: superspear JS/WASM crosscheck
         run: |
           set -euxo pipefail
-          git clone --depth 1 https://github.com/bahira/superspear.git ../superspear
+          # clone inside the workspace: after `cd code`, ../superspear is the repo root's superspear
+          git clone --depth 1 https://github.com/bahira/superspear.git superspear
           cd code
           node test_superspear_crosscheck.cjs ../superspear 2>&1 | tee ../logs/superspear.log | tail -3
 
