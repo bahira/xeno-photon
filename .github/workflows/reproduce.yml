@@ -52,6 +52,19 @@ jobs:
           ./test_vecdb_oracle 2>&1 | tee ../logs/test_vecdb_oracle.log | tail -3
           grep -q "SUMMARY: 0/108 failed" ../logs/test_vecdb_oracle.log
 
+      - name: test_vecdb_oracle under ASAN/UBSAN (their claimed clean run)
+        env:
+          ASAN_OPTIONS: halt_on_error=1:detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          OMP_NUM_THREADS: "1"
+        run: |
+          set -euxo pipefail
+          cd code
+          gcc -O1 -g -march=native -fopenmp -fsanitize=address,undefined -fno-omit-frame-pointer \
+            test_vecdb_oracle.c libxpv4.c -o test_vecdb_oracle_asan -lm
+          ./test_vecdb_oracle_asan 2>&1 | tee ../logs/test_vecdb_oracle_asan.log | tail -2
+          grep -q "SUMMARY: 0/108 failed" ../logs/test_vecdb_oracle_asan.log
+
       - name: xp_v3 sweep (expects 0/20000 bound violations)
         run: |
           set -euxo pipefail
