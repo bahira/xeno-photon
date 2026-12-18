@@ -150,7 +150,7 @@ In compliance with the **XENO Zero-Extrapolation Rule**, exact boundary conditio
 3. **Coarse $L_2$ Approximation on Pruned Background:** Adding $+\ln(16)$ to $K_{L_2}$ assumes low intra-chunk variance $\sigma_\delta$ on pruned background chunks (exact as $\sigma_\delta \to 0$, PHOTON-style approximation for $\sigma_\delta > 0$).
 
 ### 5.2 Incomplete Runs (Halted by `Precondition check failed`)
-* **Context-Length Scaling Sweep ($16\text{K} \rightarrow 1\text{M}$ tokens)** and **256K Adversarial Regimes** (*Scenario 1: Smooth No-Needle, $\|Q\|=3.0, \Delta_{\text{cut}}=3.0$*; *Scenario 2: Multi-Needle $4\times$ with decaying strengths*): The final Python script encountered a system `Precondition check failed` before flushing results. **These sweeps remain open and unverified.**
+* **Context-Length Scaling Sweep ($16\text{K} \rightarrow 1\text{M}$ tokens)** and **256K Adversarial Regimes** (*Scenario 1: Smooth No-Needle, $\|Q\|=3.0, \Delta_{\text{cut}}=3.0$*; *Scenario 2: Multi-Needle $4\times$ with decaying strengths*): **now measured** with the portable builds - see [`SWEEP_RESULTS_2026-12-18.md`](SWEEP_RESULTS_2026-12-18.md). Exact argmax at every context length and regime, cos >= 0.99997; the strong-needle row also reproduces the coarse-pooling recall collapse (PHOTON RecG cos_GT 0.0284) that motivated item 7.
 
 ### 5.3 Immediate Roadmap (v4.1)
 1. **Complete the Adversarial & Scaling Suite** under strict `xpv2_free` + `gc.collect()` memory discipline within the `2.0 GiB` RAM envelope.
